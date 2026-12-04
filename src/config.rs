@@ -18,7 +18,7 @@ const HEADER: &str = "\
 # ShiftOpen opens each file type below with its program when you press Shift+Enter in
 # Explorer. Each line names a file type and its program, like the example below. Use \".\"
 # for files without an extension.
-# .md = C:\\Program Files\\Notepad3\\Notepad3.exe
+# .md = C:\\Program Files\\Notepad2\\Notepad2.exe
 ";
 
 pub struct Config {
