@@ -1,9 +1,17 @@
-//! `shiftopen.conf`: one `.ext = program` per line, in `%APPDATA%\ShiftOpen`.
+//! `shiftopen.conf`: one `.ext = program` per line, in `%APPDATA%\ShiftOpen` for the copy
+//! the installer put in place, or next to shiftopen.exe for any other copy.
 
 use std::{
+    ffi::OsString,
     fmt::Write as _,
     fs, io,
+    os::windows::ffi::OsStringExt,
     path::{Path, PathBuf},
+};
+
+use windows::{
+    Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_SZ, RegGetValueW},
+    core::w,
 };
 
 const HEADER: &str = "\
@@ -19,6 +27,11 @@ pub struct Config {
 
 impl Config {
     pub fn path() -> PathBuf {
+        if let Some(dir) = exe_dir()
+            && !is_installed(&dir)
+        {
+            return dir.join("shiftopen.conf");
+        }
         let appdata = std::env::var_os("APPDATA").map_or_else(|| PathBuf::from("."), PathBuf::from);
         appdata.join("ShiftOpen").join("shiftopen.conf")
     }
@@ -68,6 +81,38 @@ impl Config {
     }
 }
 
+fn exe_dir() -> Option<PathBuf> {
+    Some(std::env::current_exe().ok()?.parent()?.to_owned())
+}
+
+/// Whether `dir` is where the installer put ShiftOpen, going by the install location it
+/// records for Settings > Apps.
+fn is_installed(dir: &Path) -> bool {
+    let mut buf = [0u16; 1024];
+    let mut size = size_of_val(&buf) as u32;
+    let found = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            w!("Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\ShiftOpen"),
+            w!("InstallLocation"),
+            RRF_RT_REG_SZ,
+            None,
+            Some(buf.as_mut_ptr().cast()),
+            Some(&mut size),
+        )
+    };
+    if found.is_err() {
+        return false;
+    }
+    // `size` is in bytes and counts the terminating null.
+    let len = (size as usize / 2).saturating_sub(1);
+    let location = PathBuf::from(OsString::from_wide(&buf[..len]));
+    match (fs::canonicalize(location), fs::canonicalize(dir)) {
+        (Ok(location), Ok(dir)) => location == dir,
+        _ => false,
+    }
+}
+
 /// `--config`: open the list in a text editor, creating it first if needed.
 pub fn edit() -> crate::Result {
     let path = Config::path();
@@ -97,6 +142,14 @@ mod tests {
         assert_eq!(extension_key(Path::new("dir/Makefile")), ".");
         assert_eq!(normalize(" md "), ".md");
         assert_eq!(normalize(".Txt"), ".txt");
+    }
+
+    #[test]
+    fn portable() {
+        // The test binary isn't where the installer puts ShiftOpen, so it counts as portable.
+        let dir = exe_dir().unwrap();
+        assert!(!is_installed(&dir));
+        assert_eq!(Config::path(), dir.join("shiftopen.conf"));
     }
 
     #[test]

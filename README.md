@@ -16,6 +16,10 @@ Download `shiftopen-<version>-setup.exe` from the
 [latest release](https://github.com/distantorigin/ShiftOpen/releases/latest) and run it.
 Remove it from Settings > Apps.
 
+To run ShiftOpen without installing it, download the `.zip` for your PC and unzip it
+anywhere. It keeps its settings in a `shiftopen.conf` next to `shiftopen.exe` and doesn't
+write anywhere else.
+
 ## Inspiration
 
 Inspiration for writing this came from [this post](https://dragonscave.space/@jscholes/117723274860281122).
