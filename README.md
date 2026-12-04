@@ -16,6 +16,10 @@ Download `shiftopen-<version>-setup.exe` from the
 [latest release](https://github.com/distantorigin/ShiftOpen/releases/latest) and run it.
 Remove it from Settings > Apps.
 
+## Inspiration
+
+Inspiration for writing this came from [this post](https://dragonscave.space/@jscholes/117723274860281122).
+
 ## Build
 
 Run `installer\build.ps1`. It needs Rust with [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) on `PATH` (or `-Toolchain msvc` with
